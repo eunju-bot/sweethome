@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>나의 주생활 양식 진단 룰렛</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #16233D;
+    --bg-grid: rgba(255,255,255,0.045);
+    --panel: #1E2E4D;
+    --panel-2: #24365A;
+    --ink: #F5F1E8;
+    --ink-dim: #B9C2D4;
+    --gold: #D9A441;
+    --gold-dim: #A9803A;
+    --line: rgba(217,164,65,0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    background-image:
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--ink);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 28px 18px 60px;
+    min-height: 100vh;
+  }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-align: center;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-family: 'Black Han Sans', sans-serif;
+    font-weight: 400;
+    font-size: clamp(26px, 7vw, 34px);
+    text-align: center;
+    line-height: 1.25;
+    margin: 0 0 6px;
+    letter-spacing: -0.5px;
+  }
+  .sub {
+    text-align: center;
+    color: var(--ink-dim);
+    font-size: 14px;
+    margin: 0 0 28px;
+  }
+
+  /* progress dots */
+  .progress {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 22px;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    transition: background .25s, transform .25s;
+  }
+  .dot.done { background: var(--gold); }
+  .dot.active { background: var(--gold); transform: scale(1.4); }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeUp .35s ease; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 18px;
+    padding: 24px 20px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+  }
+
+  .qnum { font-size: 12px; color: var(--gold); font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; }
+  .qtext {
+    font-family: 'Black Han Sans', sans-serif;
+    font-weight: 400;
+    font-size: clamp(19px, 5.4vw, 22px);
+    line-height: 1.4;
+    margin: 0 0 20px;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    text-align: left;
+    background: var(--panel-2);
+    border: 1.5px solid rgba(255,255,255,0.08);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt:hover { border-color: var(--line); background: #2A3D63; }
+  .opt:active { transform: scale(0.98); }
+  .opt.picked { border-color: var(--gold); background: rgba(217,164,65,0.14); }
+
+  /* wheel screen */
+  .wheel-screen { text-align: center; }
+  .wheel-outer {
+    position: relative;
+    width: min(320px, 82vw);
+    height: min(320px, 82vw);
+    margin: 10px auto 22px;
+  }
+  .pointer {
+    position: absolute;
+    top: -14px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-top: 22px solid var(--gold);
+    z-index: 5;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4));
+  }
+  .wheel {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    position: relative;
+    border: 6px solid var(--panel);
+    outline: 3px solid var(--gold);
+    outline-offset: -3px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(0,0,0,0.15);
+    transition: transform 3.6s cubic-bezier(0.12, 0.72, 0.1, 1);
+    transform: rotate(0deg);
+  }
+  .wheel-label {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 130px;
+    transform-origin: 0% 50%;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    line-height: 1.15;
+    pointer-events: none;
+  }
+  .wheel-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 46px; height: 46px;
+    background: var(--gold);
+    border-radius: 50%;
+    z-index: 4;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .candidates {
+    font-size: 13px;
+    color: var(--ink-dim);
+    margin-bottom: 18px;
+    min-height: 18px;
+  }
+  .candidates b { color: var(--gold); }
+
+  button.primary {
+    background: var(--gold);
+    color: #1A1408;
+    border: none;
+    font-family: 'Black Han Sans', sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    padding: 15px 30px;
+    border-radius: 999px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    box-shadow: 0 8px 20px rgba(217,164,65,0.3);
+    transition: transform .12s, box-shadow .12s;
+  }
+  button.primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(217,164,65,0.4); }
+  button.primary:active { transform: translateY(0); }
+  button.primary:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+
+  button.ghost {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    color: var(--ink);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 11px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    margin-top: 14px;
+  }
+
+  /* result screen */
+  .result-swatch {
+    width: 74px; height: 74px;
+    border-radius: 18px;
+    margin: 0 auto 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+  }
+  .result-eyebrow {
+    text-align: center; font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 700; margin-bottom: 6px;
+  }
+  .result-name {
+    font-family: 'Black Han Sans', sans-serif;
+    font-weight: 400;
+    font-size: clamp(24px, 7vw, 30px);
+    text-align: center;
+    margin: 0 0 14px;
+  }
+  .result-desc {
+    text-align: center;
+    color: var(--ink-dim);
+    font-size: 14.5px;
+    line-height: 1.6;
+    margin: 0 0 18px;
+    padding: 0 6px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; }
+  .chip {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .chip.keyword {
+    background: rgba(217,164,65,0.1);
+    border-color: var(--line);
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .section-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+    margin: 4px 0 10px;
+    text-align: center;
+  }
+  .item-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .item-cell {
+    background: var(--panel-2);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 12px 4px 9px;
+    text-align: center;
+  }
+  .item-cell .emoji { font-size: 26px; display: block; margin-bottom: 5px; }
+  .item-cell .label { font-size: 10.5px; color: var(--ink-dim); line-height: 1.25; display: block; }
+  .next-box {
+    background: rgba(217,164,65,0.09);
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    padding: 16px 16px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+  .next-box b { color: var(--gold); }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">주생활 양식 진단</div>
+  <h1>나는 어떤 집에<br>살고 싶을까?</h1>
+  <p class="sub">질문에 답하고, 룰렛을 돌려 나의 주생활 양식을 확인해 보자!</p>
+
+  <div class="progress" id="progress"></div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="screen active" id="quiz-screen">
+    <div class="card">
+      <div class="qnum" id="qnum">질문 1 / 6</div>
+      <p class="qtext" id="qtext"></p>
+      <div class="options" id="options"></div>
+    </div>
+  </div>
+
+  <!-- WHEEL SCREEN -->
+  <div class="screen wheel-screen" id="wheel-screen">
+    <div class="card">
+      <p class="qtext" style="margin-bottom:4px;">두구두구... 룰렛을 돌려볼까?</p>
+      <div class="candidates" id="candidates"></div>
+      <div class="wheel-outer">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="wheel-center">🏠</div>
+      </div>
+      <button class="primary" id="spin-btn">룰렛 돌리기</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="result-screen">
+    <div class="card">
+      <div class="result-eyebrow">나의 주생활 양식은</div>
+      <div class="result-swatch" id="result-swatch"></div>
+      <p class="result-name" id="result-name"></p>
+      <p class="result-desc" id="result-desc"></p>
+      <div class="chips" id="result-chips"></div>
+
+      <div class="section-label">🛋️ 이 양식과 어울리는 아이템</div>
+      <div class="item-grid" id="result-items"></div>
+
+      <div class="section-label">🔎 캔바 검색 키워드</div>
+      <div class="chips" id="result-keywords"></div>
+
+      <div class="next-box">
+        🎨 <b>다음 활동:</b> 위 키워드로 캔바에서 이미지를 검색·편집해 <b>나만의 드림하우스 무드보드</b>를 완성하고, 활동지에 붙여 보자!
+      </div>
+      <div class="center">
+        <button class="ghost" id="retry-btn">다시 진단하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STYLES = [
+  { name:'전통 생활 양식 추구', color:'#B06B43', icon:'🍵',
+    desc:'좌식 구성과 전통적인 분위기의 실내 마감재·가구를 선호하는 양식이에요. 바닥에 앉아 생활하는 편안함과, 한지·원목 같은 자연스러운 재료가 주는 차분한 정서를 중요하게 생각해요. 조용히 혼자만의 시간을 갖고 싶을 때 특히 잘 어울리는 공간이에요.',
+    features:['좌식 공간','전통 마감재','차분한 분위기'],
+    items:[['🪑','좌식 테이블'],['🍵','다도 소반'],['🎏','병풍'],['🧣','전통 방석']],
+    keywords:['좌식 테이블 인테리어','한실 인테리어','전통 다도방'] },
+  { name:'현대 생활 양식 추구', color:'#47617D', icon:'🛋️',
+    desc:'입식 구성과 현대적인 분위기의 실내 마감재·가구를 선호하는 양식이에요. 실용적인 동선과 깔끔한 라인, 세련된 소재를 중요하게 생각해서 군더더기 없는 인테리어를 추구해요. 효율적이고 정돈된 생활을 좋아하는 사람에게 잘 맞아요.',
+    features:['입식 공간','모던 마감재','깔끔한 라인'],
+    items:[['🛋️','모던 소파'],['💡','심플 조명'],['🖼️','미니멀 액자'],['🪟','통유리창']],
+    keywords:['모던 인테리어 거실','미니멀 리빙룸','현대적 인테리어'] },
+  { name:'첨단 정보 기술 추구', color:'#5A55C7', icon:'📡',
+    desc:'컴퓨터 시스템과 네트워크 기술로 냉난방·조명·가전제품을 자동으로 제어하는 걸 선호하는 양식이에요. 스마트폰 하나로 집 안의 모든 것을 관리할 수 있는 편리함과, 최신 기술을 접목한 생활을 중요하게 생각해요.',
+    features:['스마트 기기','자동 제어','네트워크 연결'],
+    items:[['📱','스마트 스피커'],['💡','자동 조명'],['🌡️','스마트 온도조절기'],['🤖','로봇청소기']],
+    keywords:['스마트홈 인테리어','스마트 하우스','미래형 주택'] },
+  { name:'자연 친화 추구', color:'#5F8A4E', icon:'🌿',
+    desc:'자연 재료로 공간을 구성하고, 식물을 가꿀 수 있는 공간을 마련하는 걸 선호하는 양식이에요. 자연과 가까이 살며 몸과 마음의 건강을 챙기는 것을 중요하게 생각해요. 초록빛 식물과 원목 가구가 주는 편안함을 좋아해요.',
+    features:['자연 소재','식물 공간','친환경'],
+    items:[['🪴','화분'],['🌳','원목 가구'],['🧺','라탄 소품'],['🌱','미니 정원']],
+    keywords:['플랜테리어','자연친화 인테리어','우드톤 인테리어'] },
+  { name:'가족 화목 추구', color:'#C99A2E', icon:'👨‍👩‍👧',
+    desc:'거실·식사실 등 가족이 함께 모여 시간을 보내기 좋은 공간을 선호하는 양식이에요. 가족 구성원 간의 소통과 유대감을 무엇보다 중요하게 생각해서, 다같이 모일 수 있는 넓고 열린 공간을 추구해요.',
+    features:['공용 거실','넓은 식탁','소통 공간'],
+    items:[['🍽️','큰 식탁'],['🛋️','패밀리 소파'],['🖼️','가족사진'],['🎲','보드게임']],
+    keywords:['패밀리 거실 인테리어','넓은 식탁 다이닝룸','가족 공간 인테리어'] },
+  { name:'휴식 추구', color:'#8C82B6', icon:'🛌',
+    desc:'아늑한 침실과 별도의 휴식 공간을 선호하는 양식이에요. 하루의 피로를 풀고 몸과 마음의 안정을 찾을 수 있는 나만의 공간을 중요하게 생각해요. 편안함과 프라이버시를 최우선으로 여겨요.',
+    features:['아늑한 침실','독립 휴식 공간','편안함'],
+    items:[['🛏️','포근한 침대'],['🕯️','아로마 캔들'],['📚','독서등'],['🧸','쿠션']],
+    keywords:['아늑한 침실 인테리어','휴식 공간 인테리어','코지룸'] },
+  { name:'개성 추구', color:'#A83E68', icon:'🎨',
+    desc:'실내 마감재·가구·장식에 자신만의 개성과 취향을 반영하는 걸 선호하는 양식이에요. 남들과 다른 나만의 색깔과 스타일을 표현하는 공간을 중요하게 생각해요. 소품 하나하나에 이야기가 담겨 있어요.',
+    features:['취향 반영','개성 소품','나만의 색'],
+    items:[['🎨','컬러 포인트벽'],['🖼️','포스터'],['🧩','소품 컬렉션'],['💿','LP 플레이어']],
+    keywords:['개성있는 방 꾸미기','컬러풀 인테리어','유니크 인테리어'] },
+  { name:'간소함 추구', color:'#9CA3A8', icon:'⬜',
+    desc:'가구를 최소화하고 단순하고 간결한 공간 구성을 선호하는 양식이에요. 불필요한 것을 덜어내고 꼭 필요한 것만 남기는 미니멀한 생활을 중요하게 생각해요. 여백이 주는 편안함을 좋아해요.',
+    features:['미니멀','최소 가구','여백의 미'],
+    items:[['⬜','화이트 가구'],['📦','수납 박스'],['🕳️','여백 공간'],['🪑','심플 의자']],
+    keywords:['미니멀 인테리어','화이트 인테리어','심플 라이프'] },
+  { name:'취미 추구', color:'#D9662B', icon:'🎸',
+    desc:'취미 생활 공간과 필요한 설비·기구를 갖추는 걸 선호하는 양식이에요. 좋아하는 활동에 몰입할 수 있는 나만의 전용 공간을 중요하게 생각해요. 취미가 곧 삶의 활력이 되는 사람에게 잘 맞아요.',
+    features:['취미 공간','전용 설비','몰입 공간'],
+    items:[['🎸','악기'],['🏋️','운동기구'],['🎮','게임존'],['🖌️','작업 테이블']],
+    keywords:['취미룸 인테리어','홈짐 인테리어','작업실 인테리어'] },
+];
+
+const QUESTIONS = [
+  { q:'주말에 방에서 가장 하고 싶은 일은?', options:[
+    {text:'좌식 방석에 앉아 차 한 잔의 여유 즐기기', style:0},
+    {text:'스마트 기기로 영화 감상, 자동 조명 켜기', style:2},
+    {text:'좋아하는 취미에 푹 빠지기', style:8},
+  ]},
+  { q:'끌리는 인테리어 마감재는?', options:[
+    {text:'원목·흙·식물 같은 자연 소재', style:3},
+    {text:'화이트톤의 심플한 마감재', style:7},
+    {text:'내가 좋아하는 컬러와 장식', style:6},
+  ]},
+  { q:'거실에서 가장 중요한 건?', options:[
+    {text:'다같이 모여 이야기 나눌 넓은 테이블', style:4},
+    {text:'푹신한 소파에서 나 혼자 쉬는 공간', style:5},
+    {text:'군더더기 없는 모던한 입식 거실', style:1},
+  ]},
+  { q:'집안 가전·설비를 고를 때 나는?', options:[
+    {text:'스마트폰으로 냉난방·조명을 제어하고 싶다', style:2},
+    {text:'베란다에 작은 정원을 가꾸고 싶다', style:3},
+    {text:'온돌 바닥, 좌식 구조가 더 편하다', style:0},
+  ]},
+  { q:'내 방을 꾸민다면?', options:[
+    {text:'나만의 개성이 드러나는 소품과 포스터로', style:6},
+    {text:'취미 공간(악기·운동기구 등)을 따로 만든다', style:8},
+    {text:'가족과 함께 쓰는 공용 공간처럼', style:4},
+  ]},
+  { q:'나에게 이상적인 휴식은?', options:[
+    {text:'아늑한 침실에서 혼자 조용히 쉬기', style:5},
+    {text:'불필요한 물건 없는 깔끔한 방에서 쉬기', style:7},
+    {text:'세련된 현대적 인테리어의 방에서 쉬기', style:1},
+  ]},
+  { q:'물건을 정리하는 나의 스타일은?', options:[
+    {text:'꼭 필요한 것만 남기고 다 비운다', style:7},
+    {text:'내가 좋아하는 물건들로 채운다', style:6},
+    {text:'화분과 식물로 공간을 채운다', style:3},
+  ]},
+  { q:'친구를 우리 집에 초대한다면?', options:[
+    {text:'다같이 요리해서 식탁에 둘러앉기', style:4},
+    {text:'내 취미 공간을 자랑하기', style:8},
+    {text:'스마트홈 기능을 보여주기', style:2},
+  ]},
+  { q:'꼭 갖고 싶은 공간이 있다면?', options:[
+    {text:'다도·명상을 할 수 있는 좌식 공간', style:0},
+    {text:'미니멀한 홈오피스', style:1},
+    {text:'나만의 독립된 휴식실', style:5},
+  ]},
+  { q:'미래에 살고 싶은 집을 한마디로 하면?', options:[
+    {text:'정원이 있는 자연 속의 집', style:3},
+    {text:'AI가 관리해주는 스마트홈', style:2},
+    {text:'나만의 색깔이 뚜렷한 집', style:6},
+  ]},
+];
+
+let currentQ = 0;
+let answers = [];
+let wheelTotalRotation = 0;
+
+const progressEl = document.getElementById('progress');
+const quizScreen = document.getElementById('quiz-screen');
+const wheelScreen = document.getElementById('wheel-screen');
+const resultScreen = document.getElementById('result-screen');
+const qnumEl = document.getElementById('qnum');
+const qtextEl = document.getElementById('qtext');
+const optionsEl = document.getElementById('options');
+const wheelEl = document.getElementById('wheel');
+const candidatesEl = document.getElementById('candidates');
+const spinBtn = document.getElementById('spin-btn');
+const retryBtn = document.getElementById('retry-btn');
+
+function buildProgress() {
+  progressEl.innerHTML = '';
+  QUESTIONS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    progressEl.appendChild(d);
+  });
+}
+
+function updateProgress() {
+  const dots = progressEl.children;
+  for (let i = 0; i < dots.length; i++) {
+    dots[i].className = 'dot' + (i < currentQ ? ' done' : i === currentQ ? ' active' : '');
+  }
+}
+
+function renderQuestion() {
+  updateProgress();
+  const item = QUESTIONS[currentQ];
+  qnumEl.textContent = `질문 ${currentQ + 1} / ${QUESTIONS.length}`;
+  qtextEl.textContent = item.q;
+  optionsEl.innerHTML = '';
+  item.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = opt.text;
+    btn.onclick = () => selectOption(opt.style);
+    optionsEl.appendChild(btn);
+  });
+}
+
+function selectOption(styleIndex) {
+  answers.push(styleIndex);
+  currentQ++;
+  if (currentQ < QUESTIONS.length) {
+    renderQuestion();
+  } else {
+    goToWheel();
+  }
+}
+
+function buildWheel() {
+  const n = STYLES.length;
+  const sliceDeg = 360 / n;
+  const gradParts = STYLES.map((s, i) => `${s.color} ${i*sliceDeg}deg ${(i+1)*sliceDeg}deg`).join(', ');
+  wheelEl.style.background = `conic-gradient(${gradParts})`;
+  wheelEl.querySelectorAll('.wheel-label').forEach(el => el.remove());
+  STYLES.forEach((s, i) => {
+    const label = document.createElement('div');
+    label.className = 'wheel-label';
+    label.textContent = s.icon + ' ' + s.name.replace(' 추구','').replace(' 생활 양식','');
+    const centerDeg = i * sliceDeg + sliceDeg/2;
+    label.style.transform = `rotate(${centerDeg}deg) translateY(-50%)`;
+    wheelEl.appendChild(label);
+  });
+}
+
+let candidateList = [];
+
+function goToWheel() {
+  quizScreen.classList.remove('active');
+  wheelScreen.classList.add('active');
+  const counts = new Array(STYLES.length).fill(0);
+  answers.forEach(idx => counts[idx]++);
+  const max = Math.max(...counts);
+  candidateList = counts.map((c, i) => c === max ? i : -1).filter(i => i !== -1);
+  const names = candidateList.map(i => STYLES[i].name.replace(' 추구','')).join(', ');
+  candidatesEl.innerHTML = candidateList.length > 1
+    ? `이번 라운드 유력 후보: <b>${names}</b>`
+    : `가장 많이 선택한 성향: <b>${names}</b>`;
+  buildWheel();
+}
+
+spinBtn.addEventListener('click', () => {
+  spinBtn.disabled = true;
+  const n = STYLES.length;
+  const sliceDeg = 360 / n;
+  const winner = candidateList[Math.floor(Math.random() * candidateList.length)];
+  const targetCenter = winner * sliceDeg + sliceDeg / 2;
+  const currentMod = wheelTotalRotation % 360;
+  let needed = (360 - targetCenter - currentMod) % 360;
+  if (needed < 0) needed += 360;
+  const extraSpins = 5 * 360;
+  wheelTotalRotation += extraSpins + needed;
+  wheelEl.style.transform = `rotate(${wheelTotalRotation}deg)`;
+
+  setTimeout(() => showResult(winner), 3750);
+});
+
+function showResult(winnerIndex) {
+  const s = STYLES[winnerIndex];
+  document.getElementById('result-swatch').style.background = s.color;
+  document.getElementById('result-swatch').textContent = s.icon;
+  document.getElementById('result-name').textContent = s.name;
+  document.getElementById('result-desc').textContent = s.desc;
+  const chipsEl = document.getElementById('result-chips');
+  chipsEl.innerHTML = '';
+  s.features.forEach(f => {
+    const c = document.createElement('div');
+    c.className = 'chip';
+    c.textContent = f;
+    chipsEl.appendChild(c);
+  });
+
+  const itemsEl = document.getElementById('result-items');
+  itemsEl.innerHTML = '';
+  s.items.forEach(([emoji, label]) => {
+    const cell = document.createElement('div');
+    cell.className = 'item-cell';
+    cell.innerHTML = `<span class="emoji">${emoji}</span><span class="label">${label}</span>`;
+    itemsEl.appendChild(cell);
+  });
+
+  const kwEl = document.getElementById('result-keywords');
+  kwEl.innerHTML = '';
+  s.keywords.forEach(k => {
+    const c = document.createElement('div');
+    c.className = 'chip keyword';
+    c.textContent = k;
+    kwEl.appendChild(c);
+  });
+
+  wheelScreen.classList.remove('active');
+  resultScreen.classList.add('active');
+}
+
+retryBtn.addEventListener('click', () => {
+  currentQ = 0;
+  answers = [];
+  spinBtn.disabled = false;
+  resultScreen.classList.remove('active');
+  quizScreen.classList.add('active');
+  renderQuestion();
+});
+
+buildProgress();
+renderQuestion();
+</script>
+</body>
+</html>
